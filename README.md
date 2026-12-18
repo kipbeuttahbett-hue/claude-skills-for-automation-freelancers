@@ -48,6 +48,16 @@ Everything in [`examples/school-registration/`](examples/school-registration) ca
 4. [`04-handover-pack.md`](examples/school-registration/04-handover-pack.md) — client guide, README, Loom script, support terms
 5. [`docs/case-study.md`](docs/case-study.md) — case study and LinkedIn post
 
+**The workflows in n8n** (imported as-is; red icons = credentials not connected yet):
+
+![Registration workflow](examples/school-registration/canvas/Greenfield%20-%20Registration%20-%20Google%20Form.png)
+
+| Daily summary | Error alerts |
+| --- | --- |
+| ![Daily summary](examples/school-registration/canvas/Greenfield%20-%20Daily%20summary%20-%20Schedule.png) | ![Error alerts](examples/school-registration/canvas/Greenfield%20-%20Error%20alerts%20-%20Error%20Trigger.png) |
+
+One-page PDFs of each workflow, with the details to fill in before use, are in [`examples/school-registration/canvas/`](examples/school-registration/canvas).
+
 ## Install a skill
 
 1. In Claude: **Settings → Capabilities** → turn on *Code execution and file creation*.
@@ -61,7 +71,7 @@ Full usage guide: [`docs/quick-guide.pdf`](docs/quick-guide.pdf). Menu names can
 
 ```text
 skills/<skill-name>/SKILL.md     the 11 skills
-examples/school-registration/    one full project run (spec → JSON → review → handover)
+examples/school-registration/    one full project run (spec → JSON → review → handover, canvas screenshots + PDFs)
 docs/quick-guide.pdf             how to call each skill, with sample use cases
 docs/case-study.md               portfolio case study + LinkedIn post
 assets/                          cover image
