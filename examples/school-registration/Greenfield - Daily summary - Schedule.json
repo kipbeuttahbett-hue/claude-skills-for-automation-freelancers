@@ -1,0 +1,197 @@
+{
+  "name": "Greenfield - Daily summary - Schedule",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Greenfield Academy - Daily registration summary (DEMO)\nEvery day 19:00 EAT -> counts today's registered, duplicate and needs-review rows -> email to the office.\n**Owner:** Bett Automation \u2022 18 Dec 2026",
+        "height": 160,
+        "width": 480
+      },
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -220
+      ],
+      "id": "8bdf696b-96bc-4c49-8892-56ec020067f6"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 19
+            }
+          ]
+        }
+      },
+      "name": "Every day at 7 pm",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f08b3354-1bf4-470a-a5c4-0e6b68231c98"
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Form responses"
+        },
+        "options": {}
+      },
+      "name": "Read all form responses",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        0
+      ],
+      "id": "3844d6e7-54bf-4099-94d7-0a62a117eaef",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets - Greenfield"
+        }
+      },
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Counts rows processed today (Nairobi time) by status.\nconst today = $now.setZone('Africa/Nairobi').toISODate();\nconst rows = $input.all().map(i => i.json).filter(r => String(r['Processed at'] || '').slice(0, 10) === today);\nconst count = s => rows.filter(r => r.Status === s).length;\nconst review = rows.filter(r => r.Status === 'Needs review').map(r => `- Row ${r.row_number}: ${r['Student full name'] || 'unknown'}`);\nreturn [{ json: { date: today, registered: count('Registered'), duplicates: count('Duplicate'),\n  needs_review: count('Needs review'), review_list: review.join('\\n') || 'None' } }];"
+      },
+      "name": "Count today's registrations",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "11e4d325-4154-49fa-97f4-5420ce00cc1a"
+    },
+    {
+      "parameters": {
+        "sendTo": "REPLACE_WITH_ADMIN_EMAIL",
+        "subject": "=Registrations {{ $json.date }}: {{ $json.registered }} new",
+        "emailType": "text",
+        "message": "=Today's online registrations\n\nNew students registered: {{ $json.registered }}\nDuplicates blocked: {{ $json.duplicates }}\nNeed review: {{ $json.needs_review }}\n\nTo review:\n{{ $json.review_list }}\n\nFull list: 'Students' tab in the registration sheet.",
+        "options": {}
+      },
+      "name": "Email summary to office",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        660,
+        0
+      ],
+      "id": "5da43983-a7d8-4e48-b909-a4623133f455",
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Gmail - Greenfield"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Run log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "timestamp": "={{ $now.toISO() }}",
+            "workflow": "Greenfield - Daily summary",
+            "input_id": "={{ $('Count today\\'s registrations').item.json.date }}",
+            "outcome": "=sent ({{ $('Count today\\'s registrations').item.json.registered }} new)",
+            "error": ""
+          }
+        },
+        "options": {}
+      },
+      "name": "Write run log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        0
+      ],
+      "id": "71513530-3859-44f2-aee3-6b95bf1a4117",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets - Greenfield"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Email summary to office": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every day at 7 pm": {
+      "main": [
+        [
+          {
+            "node": "Read all form responses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read all form responses": {
+      "main": [
+        [
+          {
+            "node": "Count today's registrations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Count today's registrations": {
+      "main": [
+        [
+          {
+            "node": "Email summary to office",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Nairobi"
+  },
+  "pinData": {}
+}

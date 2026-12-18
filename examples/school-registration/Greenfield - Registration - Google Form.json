@@ -1,0 +1,709 @@
+{
+  "name": "Greenfield - Registration - Google Form",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Greenfield Academy - Student registration (DEMO)\n**Purpose:** Google Form registrations -> validated, de-duplicated, numbered GA-2027-####, saved to Students, WhatsApp confirmation to parent.\n**Trigger:** new row in 'Form responses' (polls every minute)\n**Unique key:** birth_cert_no\n**Owner:** Bett Automation \u2022 18 Dec 2026\n**Error workflow:** 'Greenfield - Error alerts'",
+        "height": 220,
+        "width": 520
+      },
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -260
+      ],
+      "id": "b4eb5e73-34c3-4daa-8f50-c2ed09ec523d"
+    },
+    {
+      "parameters": {
+        "content": "### Validate, dedupe, number\nOne Code node checks every new row against the Students tab AND the rest of the batch (same child submitted twice), then gives new students the next GA-2027-#### number. Invalid = missing name, birth cert, grade, or phone not 2547/2541 + 8 digits.",
+        "height": 180,
+        "width": 420
+      },
+      "name": "Note: validation and numbering",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        420,
+        160
+      ],
+      "id": "6ee39d18-df5b-4e79-bdfb-b4a55055eb35"
+    },
+    {
+      "parameters": {
+        "content": "### WhatsApp sends are NOT retried\nA retry could message a parent twice. If a send fails, the error workflow alerts Bett + office and the row stays unprocessed for a manual resend.",
+        "height": 160,
+        "width": 420
+      },
+      "name": "Note: messaging",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        360
+      ],
+      "id": "b8ae33b9-20c2-45df-839d-0a0f48ff2c1b"
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Form responses"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "name": "Watch new form responses",
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "aab2ffc9-e053-42e2-88fd-fb91d58fdaba",
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "name": "Google Sheets Trigger - Greenfield"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ad106e98-bbfd-4b6c-b9d3-e90883d8939d",
+              "name": "row_number",
+              "value": "={{ $json.row_number }}",
+              "type": "number"
+            },
+            {
+              "id": "8d182499-5f5e-4f27-9252-0e451c546d29",
+              "name": "submitted_at",
+              "value": "={{ $json.Timestamp }}",
+              "type": "string"
+            },
+            {
+              "id": "d84e14c8-2dbd-4b06-a889-27d92fa61299",
+              "name": "student_name",
+              "value": "={{ ($json['Student full name'] || '').trim().toLowerCase().replace(/\\b\\w/g, c => c.toUpperCase()) }}",
+              "type": "string"
+            },
+            {
+              "id": "a0ace0e0-d590-4fbd-b3bf-6cda33549491",
+              "name": "date_of_birth",
+              "value": "={{ $json['Date of birth'] }}",
+              "type": "string"
+            },
+            {
+              "id": "d78df9b0-4016-4593-b741-1658891cffff",
+              "name": "birth_cert_no",
+              "value": "={{ String($json['Birth certificate number'] || '').replace(/\\s/g, '').toUpperCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "dc11f173-5ab0-4e91-a3b4-9ddb2812f8c0",
+              "name": "grade_applying",
+              "value": "={{ $json['Grade applying for'] }}",
+              "type": "string"
+            },
+            {
+              "id": "768ebbb8-1b72-4dc7-afe4-154402f3c042",
+              "name": "parent_name",
+              "value": "={{ ($json['Parent or guardian name'] || '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "c9f9cdbe-659c-4967-b079-5cba184c54cd",
+              "name": "parent_phone",
+              "value": "={{ String($json['Parent phone'] || '').replace(/\\D/g, '').replace(/^0/, '254').replace(/^(7|1)/, '254$1') }}",
+              "type": "string"
+            },
+            {
+              "id": "a2416cbb-04a4-4094-8098-b19cbd6c7623",
+              "name": "parent_email",
+              "value": "={{ ($json['Parent email'] || '').trim().toLowerCase() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Clean and normalise fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "id": "4fdd9b3e-bd23-48ec-b619-1e068abf6a02"
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Students"
+        },
+        "options": {}
+      },
+      "name": "Read existing students",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        0
+      ],
+      "id": "bd4a6e39-6be7-4cc4-a7e1-aad8483774fa",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets - Greenfield"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Checks each new registration against existing students and itself,\n// then assigns the next GA-2027-#### number to genuinely new students.\nconst existing = $('Read existing students').all().map(i => i.json).filter(r => r.birth_cert_no);\nconst byCert = new Map(existing.map(r => [String(r.birth_cert_no), r.reg_no]));\nlet next = existing.reduce((m, r) => Math.max(m, Number(String(r.reg_no || '').split('-')[2]) || 0), 0);\nconst phoneOk = p => /^254(7|1)\\d{8}$/.test(p);\nreturn $('Clean and normalise fields').all().map(({ json: r }) => {\n  if (!r.student_name || !r.birth_cert_no || !r.grade_applying || !phoneOk(r.parent_phone)) {\n    return { json: { ...r, status: 'invalid', note: 'Missing field or invalid phone' } };\n  }\n  if (byCert.has(r.birth_cert_no)) {\n    return { json: { ...r, status: 'duplicate', reg_no: byCert.get(r.birth_cert_no) } };\n  }\n  next += 1;\n  const reg_no = `GA-2027-${String(next).padStart(4, '0')}`;\n  byCert.set(r.birth_cert_no, reg_no); // catches duplicates inside the same batch\n  return { json: { ...r, status: 'new', reg_no } };\n});"
+      },
+      "name": "Validate, dedupe and number",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "id": "89e212af-b869-46ea-919b-314a9886b21b"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c19354f6-ae85-40f3-80f3-42603fa16f29",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "invalid",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Is the registration valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "id": "5494306e-8b8d-47b3-95d6-95f77212b96e"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "48c80ba9-0949-4153-a0d9-5d3a92570539",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "duplicate",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Is it a duplicate?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        -100
+      ],
+      "id": "da13c328-12ba-4525-bf84-2d7605f37c80"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Students"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "reg_no": "={{ $json.reg_no }}",
+            "birth_cert_no": "={{ $json.birth_cert_no }}",
+            "student_name": "={{ $json.student_name }}",
+            "date_of_birth": "={{ $json.date_of_birth }}",
+            "grade_applying": "={{ $json.grade_applying }}",
+            "parent_name": "={{ $json.parent_name }}",
+            "parent_phone": "={{ $json.parent_phone }}",
+            "parent_email": "={{ $json.parent_email }}",
+            "registered_at": "={{ $now.toISO() }}"
+          }
+        },
+        "options": {}
+      },
+      "name": "Save new student",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1320,
+        0
+      ],
+      "id": "9d6c3d63-9349-46ac-b010-69199d1f726a",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets - Greenfield"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v21.0/REPLACE_WITH_PHONE_NUMBER_ID/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: $json.parent_phone, type: 'template', template: { name: 'registration_confirmed', language: { code: 'en' }, components: [{ type: 'body', parameters: [{ type: 'text', text: $json.student_name }, { type: 'text', text: $json.reg_no }] }] } }) }}",
+        "options": {}
+      },
+      "name": "Send WhatsApp confirmation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        0
+      ],
+      "id": "65bb0e95-f3b5-4fbc-bd52-2cf95904a8b6",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "WhatsApp Cloud API - Greenfield"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v21.0/REPLACE_WITH_PHONE_NUMBER_ID/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: $json.parent_phone, type: 'template', template: { name: 'registration_duplicate', language: { code: 'en' }, components: [{ type: 'body', parameters: [{ type: 'text', text: $json.student_name }, { type: 'text', text: $json.reg_no }] }] } }) }}",
+        "options": {}
+      },
+      "name": "Send WhatsApp already-registered note",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        -200
+      ],
+      "id": "ef808ca6-8b39-46e1-b2c8-f5b9b6868049",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "WhatsApp Cloud API - Greenfield"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Form responses"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "row_number"
+          ],
+          "value": {
+            "row_number": "={{ $('Validate, dedupe and number').item.json.row_number }}",
+            "Status": "Registered",
+            "Reg no": "={{ $('Validate, dedupe and number').item.json.reg_no || '' }}",
+            "Processed at": "={{ $now.toISO() }}"
+          }
+        },
+        "options": {}
+      },
+      "name": "Mark response as registered",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1760,
+        0
+      ],
+      "id": "24daefdd-d543-47fe-9d7a-e583eac65e98",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets - Greenfield"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Form responses"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "row_number"
+          ],
+          "value": {
+            "row_number": "={{ $('Validate, dedupe and number').item.json.row_number }}",
+            "Status": "Duplicate",
+            "Reg no": "={{ $('Validate, dedupe and number').item.json.reg_no || '' }}",
+            "Processed at": "={{ $now.toISO() }}"
+          }
+        },
+        "options": {}
+      },
+      "name": "Mark response as duplicate",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1540,
+        -200
+      ],
+      "id": "e6d39a2f-4d06-4dd5-9235-6dd209d5d8d2",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets - Greenfield"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Form responses"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "row_number"
+          ],
+          "value": {
+            "row_number": "={{ $('Validate, dedupe and number').item.json.row_number }}",
+            "Status": "Needs review",
+            "Reg no": "={{ $('Validate, dedupe and number').item.json.reg_no || '' }}",
+            "Processed at": "={{ $now.toISO() }}"
+          }
+        },
+        "options": {}
+      },
+      "name": "Mark response for review",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1100,
+        200
+      ],
+      "id": "57d49bcb-914f-41f9-bdf3-4a73ed81478b",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets - Greenfield"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "REPLACE_WITH_ADMIN_EMAIL",
+        "subject": "=Registration needs review: {{ $('Validate, dedupe and number').item.json.student_name || 'unknown student' }}",
+        "emailType": "text",
+        "message": "=A registration could not be processed automatically.\nReason: {{ $('Validate, dedupe and number').item.json.note }}\nForm row: {{ $('Validate, dedupe and number').item.json.row_number }}\nPlease check it in the 'Form responses' sheet.",
+        "options": {}
+      },
+      "name": "Alert office about incomplete form",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1320,
+        200
+      ],
+      "id": "773d945c-8790-4116-89dd-85226d73ad5c",
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Gmail - Greenfield"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Run log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "timestamp": "={{ $now.toISO() }}",
+            "workflow": "Greenfield - Registration",
+            "input_id": "={{ $('Validate, dedupe and number').item.json.birth_cert_no }}",
+            "outcome": "={{ $('Validate, dedupe and number').item.json.status }}",
+            "error": ""
+          }
+        },
+        "options": {}
+      },
+      "name": "Write run log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1980,
+        0
+      ],
+      "id": "41c65f30-d23e-40c3-bfd6-600c888f597b",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets - Greenfield"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Watch new form responses": {
+      "main": [
+        [
+          {
+            "node": "Clean and normalise fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean and normalise fields": {
+      "main": [
+        [
+          {
+            "node": "Read existing students",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read existing students": {
+      "main": [
+        [
+          {
+            "node": "Validate, dedupe and number",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate, dedupe and number": {
+      "main": [
+        [
+          {
+            "node": "Is the registration valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is the registration valid?": {
+      "main": [
+        [
+          {
+            "node": "Is it a duplicate?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark response for review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark response for review": {
+      "main": [
+        [
+          {
+            "node": "Alert office about incomplete form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert office about incomplete form": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it a duplicate?": {
+      "main": [
+        [
+          {
+            "node": "Send WhatsApp already-registered note",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save new student",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send WhatsApp already-registered note": {
+      "main": [
+        [
+          {
+            "node": "Mark response as duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark response as duplicate": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save new student": {
+      "main": [
+        [
+          {
+            "node": "Send WhatsApp confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send WhatsApp confirmation": {
+      "main": [
+        [
+          {
+            "node": "Mark response as registered",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark response as registered": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Nairobi"
+  },
+  "pinData": {}
+}

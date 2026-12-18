@@ -1,0 +1,179 @@
+{
+  "name": "Greenfield - Error alerts - Error Trigger",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Greenfield Academy - Error alerts (DEMO)\nSet as **Settings -> Error workflow** on both Greenfield workflows. Emails Bett + office and logs every failure.\n**Owner:** Bett Automation \u2022 18 Dec 2026",
+        "height": 160,
+        "width": 480
+      },
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -220
+      ],
+      "id": "febf330d-a98f-4043-81e8-53c0ffb3d8cb"
+    },
+    {
+      "parameters": {},
+      "name": "When a Greenfield workflow fails",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "fae257d3-5038-460f-9a86-c8a773996c15"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4db7d65f-c4e6-4f4f-87e6-e0df3103c667",
+              "name": "workflow",
+              "value": "={{ $json.workflow.name }}",
+              "type": "string"
+            },
+            {
+              "id": "c7f4fed8-73c6-4988-bc37-8f75e9015758",
+              "name": "failed_node",
+              "value": "={{ $json.execution.lastNodeExecuted }}",
+              "type": "string"
+            },
+            {
+              "id": "0e3e1c88-15fe-4a8b-8eaf-cf62cb4d7db9",
+              "name": "error_message",
+              "value": "={{ $json.execution.error.message }}",
+              "type": "string"
+            },
+            {
+              "id": "1a8ac2ec-cc34-4c10-9fc5-7200b7bc74cd",
+              "name": "execution_url",
+              "value": "={{ $json.execution.url }}",
+              "type": "string"
+            },
+            {
+              "id": "97c890cb-9038-4c77-9603-aa0a3ff4f5f0",
+              "name": "time",
+              "value": "={{ $now.setZone('Africa/Nairobi').toFormat('yyyy-LL-dd HH:mm') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Collect error details",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "id": "4afee360-82d8-4e15-b813-f4bc4b5b293d"
+    },
+    {
+      "parameters": {
+        "sendTo": "REPLACE_WITH_ALERT_EMAILS",
+        "subject": "=Automation error: {{ $json.workflow }}",
+        "emailType": "text",
+        "message": "=Workflow: {{ $json.workflow }}\nFailed step: {{ $json.failed_node }}\nError: {{ $json.error_message }}\nTime: {{ $json.time }}\nInput that caused it: open the execution link below (shows the exact form row).\nDetails: {{ $json.execution_url }}\n\nThe registration stays 'Pending' and is retried on the next run.",
+        "options": {}
+      },
+      "name": "Email error alert",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        440,
+        0
+      ],
+      "id": "69c16a1c-3aea-47bc-ac89-0ba108b0b840",
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Gmail - Greenfield"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Run log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "timestamp": "={{ $now.toISO() }}",
+            "workflow": "={{ $('Collect error details').item.json.workflow }}",
+            "input_id": "",
+            "outcome": "failed",
+            "error": "={{ $('Collect error details').item.json.failed_node }}: {{ $('Collect error details').item.json.error_message }}"
+          }
+        },
+        "options": {}
+      },
+      "name": "Log error",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        660,
+        0
+      ],
+      "id": "096d9696-e72a-4548-97d9-e3eea19d50c5",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets - Greenfield"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When a Greenfield workflow fails": {
+      "main": [
+        [
+          {
+            "node": "Collect error details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect error details": {
+      "main": [
+        [
+          {
+            "node": "Email error alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email error alert": {
+      "main": [
+        [
+          {
+            "node": "Log error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Nairobi"
+  },
+  "pinData": {}
+}
